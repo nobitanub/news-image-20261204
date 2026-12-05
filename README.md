@@ -18,7 +18,7 @@ python3 main.py
 
 ## The entry
 
-`entry.png` — 1024×1024, 298,612 bytes, md5 `4e982061fee8f628e86c0bb295b7646d` (v3, final). 33 stories: 11 main headlines + 22 ALSO. Every story fact-checked against at least 2 trusted sources; dates checked by publication date (4 Dec 2026).
+`entry.png` — 1024×1024, 344,195 bytes, md5 `9e3d81ccf46f1b1b1227e58b1d2a88e2` (v4d, final). 33 stories: 11 main headlines + 22 ALSO. Every story fact-checked against at least 2 trusted sources; dates checked by publication date (4 Dec 2026).
 
 - `main.py` — renderer (stdlib + Pillow, no network, deterministic; stdlib-only fallback copies the committed `entry.png`)
 - `data.json` — single source of truth: 33 stories, stats, UTC strip, DATE CHECK
@@ -28,3 +28,5 @@ python3 main.py
 - `requirements.txt` — `Pillow==10.2.0`
 
 v3 fixes one line found by an independent fact re-audit: ALSO KENYA — OIL reads "First Turkana crude hits Mombasa" (the crude reached Mombasa, not "Kenya" — Turkana is a county in Kenya). The only v2→v3 change is that line (367px diff, all in the Kenya row).
+
+v4d (resubmit) keeps v3's facts and adds the design fixes nobi ordered: masthead and card headlines in Noto Serif Bold (48px / 21px / 18px) with Noto Sans body, header sub-title enlarged to 16px, ALSO rows numbered in red 12–33, and the "IN NUMBERS" stats boxes raised to 57px so the number, label lines and box border no longer touch (all intra-box text gaps ≥4px, measured from ink). Trade-off: the stats→featured gap is 5px in v4d (was 14px).

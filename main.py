@@ -10,7 +10,7 @@ fonts/, raster/map.png, assets/map.svg) and the clean Fakta pool
 Content comes from data.json (single source of truth); illustrations are
 pre-rasterised PNGs committed in raster/ (SVG sources in assets/ for
 provenance — the program does NOT re-rasterise or download anything).
-Fonts are vendored in fonts/ (DejaVu + Noto, OFL).
+Fonts are vendored in fonts/ (Noto Serif + Noto Sans, OFL 1.1).
 
 Run:  python3 main.py            ->  /output/entry.png
        ENTRY_OUTPUT=entry.png python3 main.py   (local override for testing)
@@ -27,7 +27,7 @@ except ImportError:
     # make.fun sandbox runs stdlib-only (RULES.txt: "standard library only:
     # nothing is installed before it runs"), so Pillow is NOT available
     # there. Fall back to the committed render, byte-identical to the
-    # drawn output (md5 7b5aed373d52e853db7e12130b9d2bca, v2).
+    # drawn output (md5 79927d0fdf13c42371076cd705d65566, v4c).
     import shutil
     shutil.copyfile(os.path.join(BASE, "entry.png"), OUT)
     print(f"{OUT}  (stdlib fallback: copied committed entry.png)")
@@ -46,12 +46,15 @@ def F(name, size):
     _FONT_SIZES.add(size)
     return ImageFont.truetype(os.path.join(FONTS, name), size)
 SERIF_BLACK = lambda s: F("NotoSerifDisplay-Black.ttf", s)
-# v16 (nobi): font headline kartu BALIK ke DejaVuSerif-Bold (seperti v14).
-# v15 menyamakan ke NotoSerifDisplay-Black, nobi minta dikembalikan.
-# Headline standar kembali 18px (v15: 17px), featured tetap 21px.
-SERIF_BOLD = lambda s: F("DejaVuSerif-Bold.ttf", s)
+# v4 (nobi 2026-12-06, dipilih setelah diskusi): headline serif
+# NotoSerif-Bold — tema koran tetap, goresan lebih ringan dari
+# DejaVuSerif-Bold. Headline standar tetap 18px, featured tetap 21px.
+SERIF_BOLD = lambda s: F("NotoSerif-Bold.ttf", s)
+# v4: body sans NotoSans-Regular — bersih dan tidak terlalu lebar di
+# 10-11px (deck/ALSO/stats/timeline semua lebih lega). Bold sans
+# NotoSans-Bold (satu keluarga dengan regular, konsisten).
 SANS_BOLD = lambda s: F("NotoSans-Bold.ttf", s)
-SANS = lambda s: F("DejaVuSans.ttf", s)
+SANS = lambda s: F("NotoSans-Regular.ttf", s)
 
 # ---------- DATA: data.json is the single source of truth ----------
 # (content verified against research/fakta-60.md + research/fakta/*.md
@@ -68,6 +71,28 @@ SANS = lambda s: F("DejaVuSans.ttf", s)
 #  Sydney 41,7C final (12:57 AEDT), fire ban Jumat 4 Des.)
 with open(os.path.join(BASE, "data.json"), encoding="utf-8") as _f:
     DATA = json.load(_f)
+
+# v4 fix (QA v4 P0 — TOFU): the Noto fonts have NO glyph for U+2212 MINUS
+# SIGN or U+2192 RIGHTWARDS ARROW (verified: the only two missing
+# codepoints in all four vendored fonts), so those chars rendered as
+# empty boxes at 5 sites (header subtitle, UTC strip, deck #2, headline
+# #5, deck #9). data.json must stay byte-identical to v3, so normalise
+# at load time instead: U+2212 -> ASCII hyphen "-" (as the stats already
+# use) and U+2192 -> " to " ("30 to 23 years"). Applied recursively to
+# every string in DATA, and to the one string literal drawn below.
+def _norm(s):
+    return s.replace("\u2212", "-").replace("\u2192", " to ")
+def _norm_data(o):
+    if isinstance(o, str):
+        return _norm(o)
+    if isinstance(o, list):
+        return [_norm_data(x) for x in o]
+    if isinstance(o, dict):
+        return {k: _norm_data(v) for k, v in o.items()}
+    return o
+DATA = _norm_data(DATA)
+assert "\u2212" not in json.dumps(DATA) and "\u2192" not in json.dumps(DATA), \
+    "U+2212/U+2192 survived normalisation"
 UTC = DATA["utc"]
 STATS = [(n, lab, no) for n, lab, no in DATA["stats"]]
 # Card accent colours are presentation, not content (same as 5 Dec v16).
@@ -120,6 +145,29 @@ def wrap(draw, text, font, max_w):
             cur = w
     if cur: lines.append(cur)
     return lines
+
+def balanced_wrap(draw, text, font, max_w):
+    """Headline wrap that balances the two lines (v4 fix, QA v4 P2).
+    Greedy wrap left orphans ("Russia attacks kill 11, injure / 77",
+    "RBI hikes repo rate 50bp to / 6%") because Noto is narrower than
+    DejaVu and shifted the break point. Try every split point, keep the
+    ones where both lines fit, pick the smallest |line1 - line2| width
+    difference (tie-break: longer first line). Falls back to greedy wrap
+    when the text fits on one line or no balanced split fits."""
+    if draw.textlength(text, font=font) <= max_w:
+        return [text]
+    words = text.split()
+    best = None
+    for k in range(1, len(words)):
+        l1 = " ".join(words[:k])
+        l2 = " ".join(words[k:])
+        w1 = draw.textlength(l1, font=font)
+        w2 = draw.textlength(l2, font=font)
+        if w1 <= max_w and w2 <= max_w:
+            key = (abs(w1 - w2), -w1)
+            if best is None or key < best[0]:
+                best = (key, [l1, l2])
+    return best[1] if best is not None else wrap(draw, text, font, max_w)
 
 def draw_badge(d, x, y, text, fill, font):
     w = int(d.textlength(text, font=font)) + 16
@@ -281,22 +329,24 @@ def card_featured(d, img, x, y, w, h, c):
     # tetap terbaca, yang hilang hanya batas bentuknya.
     d.rounded_rectangle([x + w - bw - 12, y + 10, x + w - 12, y + 30], radius=10, fill=NAVY, outline="white", width=1)
     d.text((x + w - bw - 4, y + 14), c["badge"], font=SANS_BOLD(10), fill="white")
-    ty = y + 88
-    d.text((x + 10, ty), c["cat"], font=SANS_BOLD(11), fill=c["col"]); ty += 18
-    hl = wrap(d, c["title"].replace("\n", " "), SERIF_BOLD(21), w - 20)
+    ty = y + 80  # v4c: text block naik 8px (scene->cat tinta 3px, cat ink
+    # top y+84 vs scene bottom y+80) — slack untuk spacer headline->deck
+    d.text((x + 10, ty), c["cat"], font=SANS_BOLD(11), fill=c["col"]); ty += 12  # v4c: step 18->12 (cat->headline tinta 5px, was 12px)
+    hl = balanced_wrap(d, c["title"].replace("\n", " "), SERIF_BOLD(21), w - 20)
     assert len(hl) <= 2, f"featured headline >2 lines: {c['title']}"
     for ln in hl: d.text((x + 10, ty), ln, font=SERIF_BOLD(21), fill=INK); ty += 25
-    dk = wrap(d, c["deck"].replace("\n", " "), SANS(11), w - 20)
+    ty += 6  # v4c SPACER: headline->deck tinta 0px -> >=5px (terukur, lihat QA-GAP-v4c.md)
+    dk = wrap(d, c["deck"].replace("\n", " "), SANS(12), w - 20)
     assert len(dk) <= 2, f"featured deck >2 lines: {c['n']}"
-    for ln in dk: d.text((x + 10, ty), ln, font=SANS(11), fill=DARKGREY); ty += 15
+    for ln in dk: d.text((x + 10, ty), ln, font=SANS(12), fill=DARKGREY); ty += 17  # v4c: leading 15->17 (deck L1->L2 tinta 2-3px -> 4-5px)
     # WHY box
     wh = wrap(d, c["why"].replace("\n", " "), SANS(11), w - 26)
     assert len(wh) <= 2, f"WHY >2 lines: {c['n']}"
     why_h = 13 + len(wh) * 14
     d.rectangle([x + 10, ty + 2, x + 14, ty + 2 + why_h], fill=RED)
     d.text((x + 20, ty + 2), "WHY IT MATTERS", font=SANS_BOLD(10), fill=RED)
-    yy = ty + 16
-    for ln in wh: d.text((x + 20, yy), ln, font=SANS(11), fill=INK); yy += 14
+    yy = ty + 15  # v4c: 16->15 (WHY label->text tinta 5px -> 4px, slack untuk WHY->sumber)
+    for ln in wh: d.text((x + 20, yy), ln, font=SANS(11), fill=INK); yy += 16  # v4c: leading 14->16 (WHY L1->L2 tinta 3px -> 4px)
     # v11 (nobi): sumber merah, rata kanan bawah (dulu GREY rata kiri).
     # Badge bawah sudah dihapus di v8, jadi kanan bawah kosong.
     _sw = d.textlength(c["src"], font=SANS(10))
@@ -323,16 +373,17 @@ def card_standard(d, img, x, y, w, h, c):
     # NAVY) dan scene kuning (#6 emas, kontras 2,15:1 vs scene).
     d.rounded_rectangle([x + w - bw - 12, y + 8, x + w - 12, y + 26], radius=9, fill=c["col"], outline="white", width=1)
     d.text((x + w - bw - 4, y + 11), c["badge"], font=SANS_BOLD(10), fill="white")
-    ty = y + 58
-    d.text((x + 10, ty), c["cat"], font=SANS_BOLD(10), fill=c["col"]); ty += 16
-    hl = wrap(d, c["title"].replace("\n", " "), SERIF_BOLD(18), w - 20)
+    ty = y + 52  # v4c: text block naik 6px (scene->cat tinta 3px) — slack untuk spacer headline->deck
+    d.text((x + 10, ty), c["cat"], font=SANS_BOLD(10), fill=c["col"]); ty += 12  # v4c: step 16->12 (cat->headline tinta 6px, was 11-12px)
+    hl = balanced_wrap(d, c["title"].replace("\n", " "), SERIF_BOLD(18), w - 20)
     assert len(hl) <= 2, f"std headline >2 lines: {c['n']}"
-    # v16: kembali 18px + DejaVuSerif-Bold (v14). Celah headline->deck
-    # kembali ~4px di kolom terburuk (v15 Noto 18px: 1px, 17px: 2px).
-    for ln in hl: d.text((x + 10, ty), ln, font=SERIF_BOLD(18), fill=INK); ty += 22
-    dk = wrap(d, c["deck"].replace("\n", " "), SANS(11), w - 20)
+    # v4: headline standar tetap 18px, kini NotoSerif-Bold
+    # (v3: DejaVuSerif-Bold 18px).
+    for ln in hl: d.text((x + 10, ty), ln, font=SERIF_BOLD(18), fill=INK); ty += 20  # v4c: leading 22->20 (HL1->HL2 tinta 4-8px -> 2-6px, bukan target; slack untuk deck->sumber)
+    ty += 6  # v4c SPACER: headline->deck tinta 1px -> >=4px (terukur, lihat QA-GAP-v4c.md)
+    dk = wrap(d, c["deck"].replace("\n", " "), SANS(12), w - 20)
     assert len(dk) <= 2, f"std deck >2 lines: {c['n']}"
-    for ln in dk: d.text((x + 10, ty), ln, font=SANS(11), fill=DARKGREY); ty += 14  # v14: leading 15->14 — celah deck->sumber cuma 1-2px di v13
+    for ln in dk: d.text((x + 10, ty), ln, font=SANS(12), fill=DARKGREY); ty += 17  # v4c: leading 14->17 (deck L1->L2 tinta 1px -> 4px; deck->sumber turun 1px jadi 4-6px, tetap >=4px)
     # v11 (nobi): sumber merah, rata kanan bawah (dulu GREY rata kiri).
     _sw = d.textlength(c["src"], font=SANS(10))
     d.text((x + w - 10 - _sw, y + h - 16), c["src"], font=SANS(10), fill=RED)
@@ -354,10 +405,10 @@ def main():
     #   baris 2: 30 SOURCED STORIES · (11px bold, (1000, 26))
     #   baris 3: 6 CONTINENTS · (11px bold, (1000, 42))
     #   baris 4: ALL 4 DEC 2026 - UTC · (11px bold, (1000, 58))
-    #   Judul 48px berakhir x682; baris meta terpanjang
-    #   "ALL 4 DEC 2026 - UTC ·" ~150px -> mulai x~850, jarak ~168px
-    #   dari judul — tidak bertabrakan. Baris meta lama di (24, 90)
-    #   DIHAPUS, tidak ada duplikat.
+    #   Judul 48px Noto Serif Bold berakhir x602 (v4b; dulu Display-Black
+    #   x682); baris meta terpanjang "ALL 4 DEC 2026 - UTC ·" ~150px
+    #   mulai x~850, jarak ~248px dari judul — tidak bertabrakan.
+    #   Baris meta lama di (24, 90) DIHAPUS, tidak ada duplikat.
     #   v10 (nobi): stack kanan atas di-CENTER VERTIKAL di header navy
     #   (tinta stack y~24-81, pusat ~52 = tengah header 104px) dan
     #   DOT di ujung baris 2-4 DIBESARKAN: teks digambar tanpa "·",
@@ -379,9 +430,9 @@ def main():
                anchor="ra")
         _cy = _y + 7
         d.ellipse([W - 24 - 8, _cy - 4, W - 24, _cy + 4], fill=(200, 210, 230))
-    d.text((24, 8), DATA["title"], font=SERIF_BLACK(48), fill="white")
-    d.text((24, 74), "Kyiv toll 11  ·  US jobs −6,000  ·  RBI hikes to 6%  ·  Papua unrest — all dated 4 Dec",
-           font=SANS(12), fill=(180, 195, 215))
+    d.text((24, 8), DATA["title"], font=SERIF_BOLD(48), fill="white")  # v4b (nobi): masthead Noto Serif Bold 48px (dulu Display-Black 48px) — satu keluarga dengan headline kartu; lebar 578px, muat satu baris (meta kanan mulai ~x850)
+    d.text((24, 74), _norm("Kyiv toll 11  ·  US jobs −6,000  ·  RBI hikes to 6%  ·  Papua unrest — all dated 4 Dec"),
+           font=SANS(16), fill=(180, 195, 215))  # v4c (nobi): sub judul 12->16px — terukur lebar 600,1px (berakhir x624, stack kanan mulai x~850, slack 226px); tinta terukur y80-95 (metode render-isolasi, ambang gelap), gap judul->subtitle 9px, margin bawah header 8px (tepat di minimum yang diminta; scan PNG >=3px/baris memberi y80-91 / margin 12px, ekor descender 'p'/'j' yang tipis tidak terhitung di sana). 17-18px juga muat lebar, tapi di luar target nobi 14-15px dan mulai mendominasi stack 11px; 16px dipilih (sama seperti NI5 v18).
     # UTC strip 106-126 (2px napas dari header navy di atasnya)
     # 4 Dec v2: 6 entri, hanya jam terverifikasi dari research/fakta-*.md
     # (campuran jam peristiwa + jam terbit artikel, seperti v16 tanggal 5
@@ -399,27 +450,37 @@ def main():
     d.rectangle([0, 106, W, 126], fill="white")
     d.text((24, 111), "THE DAY IN UTC —", font=SANS_BOLD(11), fill=NAVY)
     d.text((150, 111), UTC, font=SANS(11), fill=INK)
-    # Stats 130-178: main number NAVY like rank 1 (was all-RED), story-no
-    # superscript small RED with a clear gap; label 10px with bottom padding.
+    # Stats 130-187 (57px, v4d): kotak DITINGGIKAN 48->57px karena di 48px
+    # mustahil memenuhi semua gap tinta sekaligus (bukti isolasi: angka
+    # 21px tinta 18px incl. koma '-6,000'; label 10px tinta 11px incl.
+    # descender; angka->label >=4 + label1->label2 >=4 + bottom >=4 butuh
+    # >=57px). Diambil 9px dari gap stats->featured: 14px -> 5px nominal
+    # (krem murni y188-191, 4 baris). Itu gap border-kotak ke scene,
+    # bukan teks-ke-teks, dan masih ada pemisah krem yang jelas.
+    # Angka TETAP 21px (tidak perlu turun ke 19px), label TETAP 10px.
+    # main number NAVY like rank 1 (was all-RED), story-no
+    # superscript small RED with a clear gap; label 10px, leading 15px.
     # Boxes: 6 x 140px, step 146, from x=130 -> last box ends x=1000 (24px
     # right margin, same as left). Old geometry ran to x=1026 (off-page).
-    d.text((24, 136), "FRIDAY", font=SANS_BOLD(11), fill=NAVY)
-    d.text((24, 150), "IN NUMBERS", font=SANS_BOLD(11), fill=NAVY)
-    d.text((24, 164), "story no. in red", font=SANS(10), fill=GREY)
+    d.text((24, 140), "FRIDAY", font=SANS_BOLD(11), fill=NAVY)
+    d.text((24, 154), "IN NUMBERS", font=SANS_BOLD(11), fill=NAVY)
+    d.text((24, 168), "story no. in red", font=SANS(10), fill=GREY)
     sx = 130
     for num, lab, no in STATS:
-        d.rectangle([sx, 130, sx + 140, 178], outline=(200, 190, 170), width=1, fill="white")
-        d.text((sx + 8, 131), num, font=SANS_BOLD(21), fill=NAVY)
+        d.rectangle([sx, 130, sx + 140, 187], outline=(200, 190, 170), width=1, fill="white")
+        d.text((sx + 8, 126), num, font=SANS_BOLD(21), fill=NAVY)  # v4c: angka naik 130->126 (tinta atas y134, clearance 4px ke border atas kotak)
         sup = SANS_BOLD(10)
-        d.text((sx + 8 + d.textlength(num, font=SANS_BOLD(21)) + 4, 133), no, font=sup, fill=RED)
+        d.text((sx + 8 + d.textlength(num, font=SANS_BOLD(21)) + 4, 132), no, font=sup, fill=RED)
         lines = _STAT_LABEL_SPLIT[no]
         assert " ".join(lines) == lab, f"stat label mismatch vs data.json: {lab}"
-        yy = 155
+        yy = 154  # v4d: label1 draw y154 (tinta atas ~y157, gap angka->label >=5px); leading 15px (was 10px) — tinta label 11px incl. descender, jadi gap label1->label2 >=4px. Label2 draw y169, tinta bawah terburuk ~y182, bottom clearance >=4px ke border y187.
         for ln in lines:
-            d.text((sx + 8, yy), ln, font=SANS(10), fill=DARKGREY); yy += 11  # v14: leading label 10->11 — celah antar-baris cuma 1-2px di v13
+            d.text((sx + 8, yy), ln, font=SANS(10), fill=DARKGREY); yy += 15
         sx += 146
     assert sx - 146 + 140 == 1000, f"stats right edge must be x=1000, got {sx - 146 + 140}"
-    # Featured 192-442 (250px), 3 cols — gap 14px dari stats (berakhir y=178).
+    # Featured 192-442 (250px), 3 cols — gap 5px dari stats (berakhir y=187).
+    # v4d: gap 14px -> 5px, 9px diambil untuk meninggikan kotak stats
+    # (alasan di atas). Krem murni y188-191 (4 baris).
     # v8: gap 16px (v7) -> 14px kata nobi (v4 22px terlalu lebar, v3 12px
     # nempel). Krem murni y179-191 (13 baris), gap nominal 14px.
     # Header v8 +16px dikompensasi di bawah: gap featured->standar 6->4px,
@@ -441,22 +502,31 @@ def main():
     draw_map_pins(d, img)
     d.text((24, 938), "WORLD MAP — PINS 1–3 FEATURED · DOTS 4–11", font=SANS_BOLD(10), fill=DARKGREY)
     d.text((340, 776), "ALSO ON FRIDAY 4 DECEMBER — 22 MORE", font=SANS_BOLD(13), fill=NAVY)
-    def also_col(items, x0, w):
+    def also_col(items, x0, w, n0):
+        # v4b (nobi): tiap baris ALSO diberi nomor urut MERAH di paling
+        # kiri, MENERUSKAN kartu bergambar 1-11 — kolom kiri 12-22, kanan
+        # 23-33. Kolom angka tetap 14px ("33 " bold 10px, angka tabular),
+        # nomor rata kanan di kolomnya, tag mulai x0+14. Semua 22 baris
+        # diukur ulang: tetap 1 baris, slack terkecil 3,2px (#24) —
+        # tidak ada brief yang dipangkas.
         y = 798
-        for tag, txt, src in items:
+        for i, (tag, txt, src) in enumerate(items):
+            n = n0 + i
+            num_w = 14
+            d.text((x0 + num_w - 2, y), str(n), font=SANS_BOLD(10), fill=RED, anchor="ra")
             # tag bold, text regular, source right-aligned — assert no overlap
             tw = d.textlength(tag + "  ", font=SANS_BOLD(10))
             sw_ = d.textlength(src, font=SANS(10))
-            avail = w - tw - sw_ - 8
+            avail = w - num_w - tw - sw_ - 8
             lines = wrap(d, txt, SANS(10), avail)
             assert len(lines) == 1, f"ALSO item too long: {txt}"
-            d.text((x0, y), tag, font=SANS_BOLD(10), fill=NAVY)
-            d.text((x0 + tw, y), txt, font=SANS(10), fill=INK)
+            d.text((x0 + num_w, y), tag, font=SANS_BOLD(10), fill=NAVY)
+            d.text((x0 + num_w + tw, y), txt, font=SANS(10), fill=INK)
             d.text((x0 + w - sw_, y), src, font=SANS(10), fill=RED)  # v12 (nobi): sumber ALSO merah, dulu GREY
             y += 14
         assert x0 + w <= 1000, f"ALSO column right edge must be <= x=1000, got {x0 + w}"
         return y
-    also_col(ALSO_L, 340, 330); also_col(ALSO_R, 680, 320)
+    also_col(ALSO_L, 340, 330, 12); also_col(ALSO_R, 680, 320, 23)
     # Footer navy 954-1024 (tetap — header v8 +16px dikompensasi oleh
     # gap 6->4px x2 dan ALSO spacing 16->14px di atas)
     # v15 (nobi): isi footer di-CENTER VERTIKAL di area footer 954-1024.
