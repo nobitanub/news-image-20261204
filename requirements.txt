@@ -1,0 +1,5 @@
+# Runtime dependency for main.py (stdlib + Pillow only, no network).
+# Pinned so the PNG bytes stay deterministic across runs/environments
+# (PNG encoding depends on the Pillow/zlib version).
+# Rendered and verified with this exact version (2026-12-05, Builder 4 Dec v1).
+Pillow==10.2.0

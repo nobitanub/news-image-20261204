@@ -1,0 +1,247 @@
+{
+  "also_left": [
+    [
+      "EU — TALKS",
+      "Ukraine, Europe ready; US joins talks",
+      "Consilium"
+    ],
+    [
+      "POLAND — NATO",
+      "Poland wants NATO air defences",
+      "LIGA.net"
+    ],
+    [
+      "RUSSIA",
+      "Russia summons UK–France envoys",
+      "Al Jazeera"
+    ],
+    [
+      "UK — AI",
+      "King Charles agrees 10 AI principles",
+      "Reuters"
+    ],
+    [
+      "GERMANY — EU",
+      "Germany: veto-proof Ukraine aid",
+      "Euronews"
+    ],
+    [
+      "FRANCE — FLEET",
+      "Allies vow shadow-fleet clampdown",
+      "Al Jazeera"
+    ],
+    [
+      "ITALY — STRIKE",
+      "Italy hit by 24-hour general strike",
+      "US Embassy"
+    ],
+    [
+      "CUBA — LEAFLETS",
+      "Two planes drop leaflets over Havana",
+      "AP"
+    ],
+    [
+      "MERCOSUR",
+      "Lula vs Milei at summit over 'red line'",
+      "Reuters"
+    ],
+    [
+      "VENEZUELA",
+      "González returns after 27 months in exile",
+      "AP"
+    ],
+    [
+      "US — BOLTON",
+      "John Bolton sentenced to 6 months",
+      "CNN"
+    ]
+  ],
+  "also_right": [
+    [
+      "CANADA — BILL",
+      "Canada passes Bill C-39 fast-track",
+      "Al Jazeera"
+    ],
+    [
+      "AUSTRALIA — HACK",
+      "Woolworths: ~14M records breached",
+      "AAP"
+    ],
+    [
+      "JAPAN — DEFENCE",
+      "Japan weighs ¥70tn defence plan",
+      "Reuters"
+    ],
+    [
+      "EGYPT — FLIGHTS",
+      "EgyptAir resumes Syria flights",
+      "Arab News"
+    ],
+    [
+      "UAE — SUDAN",
+      "UAE quits Sudan Quad mediation",
+      "NPR"
+    ],
+    [
+      "PHILIPPINES",
+      "Sara Duterte testifies at own trial",
+      "Philstar"
+    ],
+    [
+      "KENYA — OIL",
+      "First Turkana crude hits Mombasa",
+      "Capital FM"
+    ],
+    [
+      "GAMBIA — VOTE",
+      "Barrow seeks third term",
+      "AFP"
+    ],
+    [
+      "RIYADH",
+      "Saudi intercepts Houthi cruise missile",
+      "Anadolu"
+    ],
+    [
+      "UZBEKISTAN",
+      "Saida Mirziyoyeva to lead ruling party",
+      "Al Jazeera"
+    ],
+    [
+      "NEPAL — FLOODS",
+      "Nepal toll 5,366; 3,915 missing dead",
+      "AFP"
+    ]
+  ],
+  "date_check": "Fujian (5 Dec) · Reko Diq (5 Dec) · Waltz (5 Dec) · Farafra (29 Nov) · Senegal (3 Dec) · UBL (3 Dec) · Russia attack (5 Dec)",
+  "date_check_rule": "publication date — full rejected list in README §v1 (Fujian tunnel fire, Reko Diq hostages, Waltz press secretary, Farafra settlement, Senegal migrant boat, Russia night attack 4–5 Dec, UBL Pakistan, Bulikula Fiji, Astana fire, Bougainville, IMF Sri Lanka)",
+  "featured": [
+    {
+      "badge": "CONFIRMED",
+      "cat": "KYIV — WAR",
+      "deck": "11 killed, 77 injured over past day (Dec 3–4); energy sites hit.",
+      "n": 1,
+      "src": "The Kyiv Independent",
+      "title": "Russia attacks kill 11, injure 77",
+      "why": "71 drones overnight, 51 jet-powered; Kyiv mourns 14 from Dec 2–3 strikes."
+    },
+    {
+      "badge": "OFFICIAL",
+      "cat": "UNITED STATES — ECONOMY",
+      "deck": "Payrolls fell 6,000 in November vs +90,000 expected; revisions −78,000.",
+      "n": 2,
+      "src": "Reuters",
+      "title": "US sheds 6,000 jobs; jobless rate falls to 4.0%",
+      "why": "Fed meets Dec 8–9; a rate hike is still expected despite stalling job growth."
+    },
+    {
+      "badge": "OFFICIAL",
+      "cat": "INDIA — ECONOMY",
+      "deck": "Biggest hike since Sept 2022; 5–1 vote; Oct CPI 6.09%, Q2 GDP 7.9%.",
+      "n": 3,
+      "src": "The Hindu",
+      "title": "RBI hikes repo rate 50bp to 6%",
+      "why": "Second hike in a row; loans get dearer as inflation tops the 6% band."
+    }
+  ],
+  "standard": [
+    {
+      "badge": "CONFIRMED",
+      "cat": "INDONESIA — UNREST",
+      "deck": "62 dead in Papua, 2 in Kendari; police say hoax 'suspected' trigger.",
+      "n": 4,
+      "src": "BSI · AFU",
+      "title": "Papua unrest: 64 dead, 11,111 flee"
+    },
+    {
+      "badge": "OFFICIAL",
+      "cat": "UNITED STATES — MARKETS",
+      "deck": "Huang probe exposes 'material weaknesses'; first miss since 2006.",
+      "n": 5,
+      "src": "WSJ · TechCrunch",
+      "title": "Nvidia misses 10-Q; shares −7.8%"
+    },
+    {
+      "badge": "CONFIRMED",
+      "cat": "STRAIT OF HORMUZ — SECURITY",
+      "deck": "CENTCOM: drone suspected of laying mines; 2nd in a week.",
+      "n": 6,
+      "src": "Gulf News · Reuters",
+      "title": "US downs suspected Iranian drone"
+    },
+    {
+      "badge": "TODAY",
+      "cat": "GAZA — AID",
+      "deck": "Boy, 5, drowns; 2,800+ shelters damaged; two-thirds live in tents.",
+      "n": 7,
+      "src": "Al Jazeera",
+      "title": "Storm floods Gaza; UN chief urges aid"
+    },
+    {
+      "badge": "TODAY",
+      "cat": "NORTH KOREA — DIPLOMACY",
+      "deck": "7th trip to China, first as state visit; met Xi Dec 1–2, Beijing, Tianjin.",
+      "n": 8,
+      "src": "Yonhap · Korea Herald",
+      "title": "Kim returns after first China state visit"
+    },
+    {
+      "badge": "OFFICIAL",
+      "cat": "SOUTH KOREA — JUSTICE",
+      "deck": "30→23 years for Yoon and Kim Yong-hyun; appeal ruling, not final.",
+      "n": 9,
+      "src": "Yonhap",
+      "title": "Yoon sentence cut to 23 years on appeal"
+    },
+    {
+      "badge": "OFFICIAL",
+      "cat": "ETHIOPIA — POLITICS",
+      "deck": "Parliament backs presidential system; Abiy sworn in Apr 9, 2027.",
+      "n": 10,
+      "src": "The Week (AP)",
+      "title": "Ethiopia scraps PM post for presidency"
+    },
+    {
+      "badge": "OFFICIAL",
+      "cat": "AUSTRALIA — WEATHER",
+      "deck": "Airport max 41.7°C at 12:57 AEDT; ban across Greater Sydney Friday.",
+      "n": 11,
+      "src": "The Guardian · BoM",
+      "title": "Sydney hits 41.7°C; total fire ban in place"
+    }
+  ],
+  "stats": [
+    [
+      "11",
+      "killed in Kyiv attacks (Dec 3–4)",
+      "1"
+    ],
+    [
+      "-6,000",
+      "US jobs in November",
+      "2"
+    ],
+    [
+      "6%",
+      "RBI repo rate after 50bp hike",
+      "3"
+    ],
+    [
+      "64",
+      "dead in Papua unrest",
+      "4"
+    ],
+    [
+      "-7.8%",
+      "Nvidia shares after 10-Q miss",
+      "5"
+    ],
+    [
+      "41.7°C",
+      "Sydney max temp, fire ban",
+      "11"
+    ]
+  ],
+  "title": "Friday 4 December 2026",
+  "utc": "01:57 Sydney max 41.7°C · 02:14 Heatwave · 10:24 UK–France summoned · 12:55 Kyiv: 11 killed · 13:30 US jobs −6,000 · 23:05 Consilium statement"
+}
